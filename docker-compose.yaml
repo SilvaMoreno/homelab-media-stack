@@ -4,32 +4,30 @@ networks:
     ipam:
       config:
         - subnet: 172.39.0.0/24
-  proxy:
-    name: ${TRAEFIK_NETWORK:-traefik_local}
+  traefik_proxy:
     external: true
+    name: ${TRAEFIK_NETWORK}
 
 services:
-  # Local only: comment out this service in production and use the existing external Traefik.
+  # =====================================================================
+  # COMENTE TODO ESTE SERVIÇO 'traefik' QUANDO SUBIR EM PRODUÇÃO
+  # =====================================================================
   traefik:
-    image: traefik:v3.8
-    container_name: traefik-local
+    image: traefik:latest
+    container_name: traefik
     restart: unless-stopped
     command:
-      - --api.insecure=true
-      - --providers.docker=true
-      - --providers.docker.exposedbydefault=false
-      - --providers.docker.network=${TRAEFIK_NETWORK:-traefik_local}
-      - --entrypoints.web.address=:80
-      - --log.level=INFO
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=${TRAEFIK_NETWORK}"
+      - "--entrypoints.web.address=:80"
     ports:
-      - 80:80
-      - 127.0.0.1:8080:8080
+      - "80:80"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
-      - proxy
-    labels:
-      traefik.enable: "false"
+      - traefik_proxy
+  # =====================================================================
 
   gluetun:
     image: qmcgaw/gluetun
@@ -37,56 +35,58 @@ services:
     cap_add:
       - NET_ADMIN
     devices:
-      - /dev/net/tun:/dev/net/tun # If running on an LXC see readme for more info.
+      - /dev/net/tun:/dev/net/tun
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.2
-      proxy: {}
+      traefik_proxy:
     ports:
-      - 8080:8080 # qbittorrent web interface
-      - 6881:6881 # qbittorrent torrent port
-      - 6789:6789 # nzbget
-      - 9696:9696 # prowlarr
-      - 8191:8191 # flaresolverr
+      - 6881:6881 # Porta P2P Torrent
     volumes:
       - ./gluetun:/gluetun
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "${TRAEFIK_NETWORK:-traefik_local}"
-      traefik.http.routers.qbittorrent.rule: "Host(`qbittorrent.${BASE_DOMAIN:-media.test}`)"
-      traefik.http.routers.qbittorrent.entrypoints: "${TRAEFIK_ENTRYPOINT:-web}"
-      traefik.http.routers.qbittorrent.service: "qbittorrent"
-      traefik.http.services.qbittorrent.loadbalancer.server.port: "8080"
-      traefik.http.routers.nzbget.rule: "Host(`nzbget.${BASE_DOMAIN:-media.test}`)"
-      traefik.http.routers.nzbget.entrypoints: "${TRAEFIK_ENTRYPOINT:-web}"
-      traefik.http.routers.nzbget.service: "nzbget"
-      traefik.http.services.nzbget.loadbalancer.server.port: "6789"
-      traefik.http.routers.prowlarr.rule: "Host(`prowlarr.${BASE_DOMAIN:-media.test}`)"
-      traefik.http.routers.prowlarr.entrypoints: "${TRAEFIK_ENTRYPOINT:-web}"
-      traefik.http.routers.prowlarr.service: "prowlarr"
-      traefik.http.services.prowlarr.loadbalancer.server.port: "9696"
-      traefik.http.routers.flaresolverr.rule: "Host(`flaresolverr.${BASE_DOMAIN:-media.test}`)"
-      traefik.http.routers.flaresolverr.entrypoints: "${TRAEFIK_ENTRYPOINT:-web}"
-      traefik.http.routers.flaresolverr.service: "flaresolverr"
-      traefik.http.services.flaresolverr.loadbalancer.server.port: "8191"
     environment:
       - VPN_SERVICE_PROVIDER=private internet access
       - OPENVPN_USER=${OPENVPN_USER}
       - OPENVPN_PASSWORD=${OPENVPN_PASSWORD}
       - SERVER_REGIONS=${SERVER_REGIONS}
+      # - OPENVPN_PROTOCOL=tcp
+      - TZ=${TZ}
+      - FIREWALL_VPN_INPUT_PORTS=6881
+      - FIREWALL_INPUT_PORTS=8080,6789,9696,8191
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK}"
+      # qBittorrent
+      - "traefik.http.routers.qbittorrent.rule=Host(`qbittorrent.${DOMAIN}`)"
+      - "traefik.http.routers.qbittorrent.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.routers.qbittorrent.service=qbittorrent"
+      - "traefik.http.services.qbittorrent.loadbalancer.server.port=8080"
+      # NZBGet
+      - "traefik.http.routers.nzbget.rule=Host(`nzbget.${DOMAIN}`)"
+      - "traefik.http.routers.nzbget.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.routers.nzbget.service=nzbget"
+      - "traefik.http.services.nzbget.loadbalancer.server.port=6789"
+      # Prowlarr
+      - "traefik.http.routers.prowlarr.rule=Host(`prowlarr.${DOMAIN}`)"
+      - "traefik.http.routers.prowlarr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.routers.prowlarr.service=prowlarr"
+      - "traefik.http.services.prowlarr.loadbalancer.server.port=9696"
+      # FlareSolverr
+      - "traefik.http.routers.flaresolverr.rule=Host(`flaresolverr.${DOMAIN}`)"
+      - "traefik.http.routers.flaresolverr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.routers.flaresolverr.service=flaresolverr"
+      - "traefik.http.services.flaresolverr.loadbalancer.server.port=8191"
     restart: unless-stopped
+
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent:latest
     container_name: qbittorrent
     restart: unless-stopped
-    labels:
-      traefik.enable: "false"
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ}
-      - WEBUI_PORT=8080 # must match "qbittorrent web interface" port number in gluetun's service above
-      #- TORRENTING_PORT=${FIREWALL_VPN_INPUT_PORTS} # airvpn forwarded port, pulled from .env
+      - WEBUI_PORT=8080
     volumes:
       - ./qbittorrent:/config
       - /data:/data
@@ -97,8 +97,6 @@ services:
   nzbget:
     image: lscr.io/linuxserver/nzbget:latest
     container_name: nzbget
-    labels:
-      traefik.enable: "false"
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
@@ -115,8 +113,6 @@ services:
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:latest
     container_name: prowlarr
-    labels:
-      traefik.enable: "false"
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
@@ -132,8 +128,6 @@ services:
   flaresolverr:
     image: ghcr.io/flaresolverr/flaresolverr:latest
     container_name: flaresolverr
-    labels:
-      traefik.enable: "false"
     environment:
       - LOG_LEVEL=${LOG_LEVEL:-info}
       - LOG_HTML=${LOG_HTML:-false}
@@ -148,13 +142,6 @@ services:
     image: lscr.io/linuxserver/sonarr:latest
     container_name: sonarr
     restart: unless-stopped
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "${TRAEFIK_NETWORK:-traefik_local}"
-      traefik.http.routers.sonarr.rule: "Host(`sonarr.${BASE_DOMAIN:-media.test}`)"
-      traefik.http.routers.sonarr.entrypoints: "${TRAEFIK_ENTRYPOINT:-web}"
-      traefik.http.routers.sonarr.service: "sonarr"
-      traefik.http.services.sonarr.loadbalancer.server.port: "8989"
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
@@ -163,24 +150,21 @@ services:
       - /etc/localtime:/etc/localtime:ro
       - ./sonarr:/config
       - /data:/data
-    ports:
-      - 8989:8989
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.3
-      proxy: {}
+      traefik_proxy:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK}"
+      - "traefik.http.routers.sonarr.rule=Host(`sonarr.${DOMAIN}`)"
+      - "traefik.http.routers.sonarr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.services.sonarr.loadbalancer.server.port=8989"
 
   radarr:
     image: lscr.io/linuxserver/radarr:latest
     container_name: radarr
     restart: unless-stopped
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "${TRAEFIK_NETWORK:-traefik_local}"
-      traefik.http.routers.radarr.rule: "Host(`radarr.${BASE_DOMAIN:-media.test}`)"
-      traefik.http.routers.radarr.entrypoints: "${TRAEFIK_ENTRYPOINT:-web}"
-      traefik.http.routers.radarr.service: "radarr"
-      traefik.http.services.radarr.loadbalancer.server.port: "7878"
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
@@ -189,24 +173,21 @@ services:
       - /etc/localtime:/etc/localtime:ro
       - ./radarr:/config
       - /data:/data
-    ports:
-      - 7878:7878
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.4
-      proxy: {}
+      traefik_proxy:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK}"
+      - "traefik.http.routers.radarr.rule=Host(`radarr.${DOMAIN}`)"
+      - "traefik.http.routers.radarr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.services.radarr.loadbalancer.server.port=7878"
 
   lidarr:
     container_name: lidarr
     image: lscr.io/linuxserver/lidarr:latest
     restart: unless-stopped
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "${TRAEFIK_NETWORK:-traefik_local}"
-      traefik.http.routers.lidarr.rule: "Host(`lidarr.${BASE_DOMAIN:-media.test}`)"
-      traefik.http.routers.lidarr.entrypoints: "${TRAEFIK_ENTRYPOINT:-web}"
-      traefik.http.routers.lidarr.service: "lidarr"
-      traefik.http.services.lidarr.loadbalancer.server.port: "8686"
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./lidarr:/config
@@ -215,24 +196,21 @@ services:
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ}
-    ports:
-      - 8686:8686
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.5
-      proxy: {}
+      traefik_proxy:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK}"
+      - "traefik.http.routers.lidarr.rule=Host(`lidarr.${DOMAIN}`)"
+      - "traefik.http.routers.lidarr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.services.lidarr.loadbalancer.server.port=8686"
 
   bazarr:
     image: lscr.io/linuxserver/bazarr:latest
     container_name: bazarr
     restart: unless-stopped
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "${TRAEFIK_NETWORK:-traefik_local}"
-      traefik.http.routers.bazarr.rule: "Host(`bazarr.${BASE_DOMAIN:-media.test}`)"
-      traefik.http.routers.bazarr.entrypoints: "${TRAEFIK_ENTRYPOINT:-web}"
-      traefik.http.routers.bazarr.service: "bazarr"
-      traefik.http.services.bazarr.loadbalancer.server.port: "6767"
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
@@ -241,49 +219,42 @@ services:
       - /etc/localtime:/etc/localtime:ro
       - ./bazarr:/config
       - /data:/data
-    ports:
-      - 6767:6767
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.6
-      proxy: {}
+      traefik_proxy:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK}"
+      - "traefik.http.routers.bazarr.rule=Host(`bazarr.${DOMAIN}`)"
+      - "traefik.http.routers.bazarr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.services.bazarr.loadbalancer.server.port=6767"
 
   seerr:
     container_name: seerr
     image: ghcr.io/seerr-team/seerr:latest
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "${TRAEFIK_NETWORK:-traefik_local}"
-      traefik.http.routers.seerr.rule: "Host(`seerr.${BASE_DOMAIN:-media.test}`)"
-      traefik.http.routers.seerr.entrypoints: "${TRAEFIK_ENTRYPOINT:-web}"
-      traefik.http.routers.seerr.service: "seerr"
-      traefik.http.services.seerr.loadbalancer.server.port: "5055"
     environment:
-      - LOG_LEVEL=debug
-      - API_KEY=${SEERR_API_KEY}
+      - LOG_LEVEL=info
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ}
     restart: unless-stopped
     volumes:
       - ./seerr:/app/config
-    ports:
-      - 5055:5055
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.7
-      proxy: {}
+      traefik_proxy:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK}"
+      - "traefik.http.routers.seerr.rule=Host(`seerr.${DOMAIN}`)"
+      - "traefik.http.routers.seerr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.services.seerr.loadbalancer.server.port=5055"
 
   jellyfin:
     image: lscr.io/linuxserver/jellyfin:latest
     container_name: jellyfin
-    labels:
-      traefik.enable: "true"
-      traefik.docker.network: "${TRAEFIK_NETWORK:-traefik_local}"
-      traefik.http.routers.jellyfin.rule: "Host(`jellyfin.${BASE_DOMAIN:-media.test}`)"
-      traefik.http.routers.jellyfin.entrypoints: "${TRAEFIK_ENTRYPOINT:-web}"
-      traefik.http.routers.jellyfin.service: "jellyfin"
-      traefik.http.services.jellyfin.loadbalancer.server.port: "8096"
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
@@ -292,14 +263,18 @@ services:
       - ./jellyfin:/config
       - /data:/data
     devices:
-      - /dev/dri:/dev/dri #Use for Intel QuickSync
+      - /dev/dri:/dev/dri
     ports:
-      - 8096:8096
-      - 7359:7359/udp #Service Discovery
-      - 1901:1900/udp #Client Discovery
-    restart: unless-stopped
+      - 7359:7359/udp # Descoberta na rede local
+      - 1901:1900/udp # DLNA
     networks:
-      default: {}
       servarrnetwork:
-        ipv4_address: 172.39.0.9
-      proxy: {}
+        ipv4_address: 172.39.0.8
+      traefik_proxy:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK}"
+      - "traefik.http.routers.jellyfin.rule=Host(`jellyfin.${DOMAIN}`)"
+      - "traefik.http.routers.jellyfin.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.services.jellyfin.loadbalancer.server.port=8096"
+    restart: unless-stopped
