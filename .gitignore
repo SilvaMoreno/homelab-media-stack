@@ -1,5 +1,9 @@
 *
 !.gitignore
+!.env.example
+!setup.sh
+!templates/
+!templates/**
 !AGENTS.md
 !docker-compose.yaml
 !README*
