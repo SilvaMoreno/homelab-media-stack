@@ -53,6 +53,7 @@ services:
       - TZ=${TZ}
       - FIREWALL_VPN_INPUT_PORTS=6881
       - FIREWALL_INPUT_PORTS=8080,6789,9696,8191
+      - VPN_PORT_FORWARDING=off
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK}"
@@ -265,6 +266,7 @@ services:
     devices:
       - /dev/dri:/dev/dri
     ports:
+      - 8096:8096
       - 7359:7359/udp # Descoberta na rede local
       - 1901:1900/udp # DLNA
     networks:
