@@ -1,0 +1,6 @@
+*
+!.gitignore
+!AGENTS.md
+!docker-compose.yaml
+!README*
+!LICENSE
