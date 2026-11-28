@@ -4,7 +4,7 @@ networks:
     ipam:
       config:
         - subnet: 172.39.0.0/24
-  traefik_proxy:
+  traefik:
     external: true
     name: ${TRAEFIK_NETWORK}
 
@@ -26,7 +26,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
-      - traefik_proxy
+      - traefik
   # =====================================================================
 
   gluetun:
@@ -39,7 +39,7 @@ services:
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.2
-      traefik_proxy:
+      traefik:
     ports:
       - 6881:6881 # Porta P2P Torrent
     volumes:
@@ -61,21 +61,25 @@ services:
       - "traefik.http.routers.qbittorrent.rule=Host(`qbittorrent.${DOMAIN}`)"
       - "traefik.http.routers.qbittorrent.entrypoints=${TRAEFIK_ENTRYPOINT}"
       - "traefik.http.routers.qbittorrent.service=qbittorrent"
+      - "traefik.http.routers.qbittorrent.tls.certresolver=${TRAEFIK_CERTRESOLVER}"
       - "traefik.http.services.qbittorrent.loadbalancer.server.port=8080"
       # NZBGet
       - "traefik.http.routers.nzbget.rule=Host(`nzbget.${DOMAIN}`)"
       - "traefik.http.routers.nzbget.entrypoints=${TRAEFIK_ENTRYPOINT}"
       - "traefik.http.routers.nzbget.service=nzbget"
+      - "traefik.http.routers.nzbget.tls.certresolver=${TRAEFIK_CERTRESOLVER}"
       - "traefik.http.services.nzbget.loadbalancer.server.port=6789"
       # Prowlarr
       - "traefik.http.routers.prowlarr.rule=Host(`prowlarr.${DOMAIN}`)"
       - "traefik.http.routers.prowlarr.entrypoints=${TRAEFIK_ENTRYPOINT}"
       - "traefik.http.routers.prowlarr.service=prowlarr"
+      - "traefik.http.routers.prowlarr.tls.certresolver=${TRAEFIK_CERTRESOLVER}"
       - "traefik.http.services.prowlarr.loadbalancer.server.port=9696"
       # FlareSolverr
       - "traefik.http.routers.flaresolverr.rule=Host(`flaresolverr.${DOMAIN}`)"
       - "traefik.http.routers.flaresolverr.entrypoints=${TRAEFIK_ENTRYPOINT}"
       - "traefik.http.routers.flaresolverr.service=flaresolverr"
+      - "traefik.http.routers.flaresolverr.tls.certresolver=${TRAEFIK_CERTRESOLVER}"
       - "traefik.http.services.flaresolverr.loadbalancer.server.port=8191"
     restart: unless-stopped
 
@@ -154,12 +158,13 @@ services:
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.3
-      traefik_proxy:
+      traefik:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK}"
       - "traefik.http.routers.sonarr.rule=Host(`sonarr.${DOMAIN}`)"
       - "traefik.http.routers.sonarr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.routers.sonarr.tls.certresolver=${TRAEFIK_CERTRESOLVER}"
       - "traefik.http.services.sonarr.loadbalancer.server.port=8989"
 
   radarr:
@@ -177,12 +182,13 @@ services:
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.4
-      traefik_proxy:
+      traefik:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK}"
       - "traefik.http.routers.radarr.rule=Host(`radarr.${DOMAIN}`)"
       - "traefik.http.routers.radarr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.routers.radarr.tls.certresolver=${TRAEFIK_CERTRESOLVER}"
       - "traefik.http.services.radarr.loadbalancer.server.port=7878"
 
   lidarr:
@@ -200,12 +206,13 @@ services:
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.5
-      traefik_proxy:
+      traefik:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK}"
       - "traefik.http.routers.lidarr.rule=Host(`lidarr.${DOMAIN}`)"
       - "traefik.http.routers.lidarr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.routers.lidarr.tls.certresolver=${TRAEFIK_CERTRESOLVER}"
       - "traefik.http.services.lidarr.loadbalancer.server.port=8686"
 
   bazarr:
@@ -223,12 +230,13 @@ services:
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.6
-      traefik_proxy:
+      traefik:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK}"
       - "traefik.http.routers.bazarr.rule=Host(`bazarr.${DOMAIN}`)"
       - "traefik.http.routers.bazarr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.routers.bazarr.tls.certresolver=${TRAEFIK_CERTRESOLVER}"
       - "traefik.http.services.bazarr.loadbalancer.server.port=6767"
 
   seerr:
@@ -245,12 +253,13 @@ services:
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.7
-      traefik_proxy:
+      traefik:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK}"
       - "traefik.http.routers.seerr.rule=Host(`seerr.${DOMAIN}`)"
       - "traefik.http.routers.seerr.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.routers.seerr.tls.certresolver=${TRAEFIK_CERTRESOLVER}"
       - "traefik.http.services.seerr.loadbalancer.server.port=5055"
 
   jellyfin:
@@ -272,11 +281,12 @@ services:
     networks:
       servarrnetwork:
         ipv4_address: 172.39.0.8
-      traefik_proxy:
+      traefik:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${TRAEFIK_NETWORK}"
       - "traefik.http.routers.jellyfin.rule=Host(`jellyfin.${DOMAIN}`)"
       - "traefik.http.routers.jellyfin.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.routers.jellyfin.tls.certresolver=${TRAEFIK_CERTRESOLVER}"
       - "traefik.http.services.jellyfin.loadbalancer.server.port=8096"
     restart: unless-stopped
