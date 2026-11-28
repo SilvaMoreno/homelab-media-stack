@@ -33,16 +33,16 @@ Arquitetura completa de automação de mídia com isolamento de VPN para downloa
 | Serviço | Função | Endereço Local | IP Interno (`servarrnetwork`) | Porta Interna |
 | :--- | :--- | :--- | :--- | :--- |
 | **Gluetun** | Túnel VPN (Kill Switch) | — | `172.39.0.2` | — |
-| **qBittorrent** | Cliente BitTorrent (via VPN) | `http://media.test` | `172.39.0.2` | `8080` |
-| **NZBGet** | Cliente Usenet (via VPN) | `http://media.test` | `172.39.0.2` | `6789` |
-| **Prowlarr** | Gestor de Indexadores (via VPN) | `http://media.test` | `172.39.0.2` | `9696` |
-| **FlareSolverr** | Bypass Cloudflare (via VPN) | `http://media.test` | `172.39.0.2` | `8191` |
-| **Sonarr** | Automação de Séries e Animes | `http://media.test` | `172.39.0.3` | `8989` |
-| **Radarr** | Automação de Filmes | `http://media.test` | `172.39.0.4` | `7878` |
-| **Lidarr** | Automação de Músicas | `http://media.test` | `172.39.0.5` | `8686` |
-| **Bazarr** | Legendas Automáticas | `http://media.test` | `172.39.0.6` | `6767` |
-| **Seerr** | Portal de Pedidos | `http://media.test` | `172.39.0.7` | `5055` |
-| **Jellyfin** | Servidor de Streaming | `http://media.test` | `172.39.0.8` | `8096` |
+| **qBittorrent** | Cliente BitTorrent (via VPN) | `http://qbittorrent.media.test` | `172.39.0.2` | `8080` |
+| **NZBGet** | Cliente Usenet (via VPN) | `http://nzbget.media.test` | `172.39.0.2` | `6789` |
+| **Prowlarr** | Gestor de Indexadores (via VPN) | `http://prowlarr.media.test` | `172.39.0.2` | `9696` |
+| **FlareSolverr** | Bypass Cloudflare (via VPN) | `http://flaresolverr.media.test` | `172.39.0.2` | `8191` |
+| **Sonarr** | Automação de Séries e Animes | `http://sonarr.media.test` | `172.39.0.3` | `8989` |
+| **Radarr** | Automação de Filmes | `http://radarr.media.test` | `172.39.0.4` | `7878` |
+| **Lidarr** | Automação de Músicas | `http://lidarr.media.test` | `172.39.0.5` | `8686` |
+| **Bazarr** | Legendas Automáticas | `http://bazarr.media.test` | `172.39.0.6` | `6767` |
+| **Seerr** | Portal de Pedidos | `http://seerr.media.test` | `172.39.0.7` | `5055` |
+| **Jellyfin** | Servidor de Streaming | `http://jellyfin.media.test` | `172.39.0.8` | `8096` |
 
 ---
 
