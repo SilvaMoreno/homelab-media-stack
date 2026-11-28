@@ -53,6 +53,7 @@ services:
       - TZ=${TZ}
       - FIREWALL_VPN_INPUT_PORTS=6881
       - FIREWALL_INPUT_PORTS=8080,6789,9696,8191
+      - FIREWALL_OUTBOUND_SUBNETS=172.39.0.0/24
       - VPN_PORT_FORWARDING=off
     labels:
       - "traefik.enable=true"
